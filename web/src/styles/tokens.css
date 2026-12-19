@@ -1,0 +1,29 @@
+:root {
+  /* === Warm Paper Surfaces === */
+  --color-background: #FAF9F6;
+  --color-surface: #FFFFFF;
+  --color-editor-bg: #F4F3EF;
+  --color-border: #E5E3DC;
+
+  /* === Ink & Muted Typography === */
+  --color-foreground: #1F1E1C;
+  --color-muted-foreground: #6B6860;
+  --color-line-number: #9A958C;
+
+  /* === Single Primary Accent (Claude Terracotta) === */
+  --color-accent: #C96442;
+  --color-accent-hover: #B55434;
+  --color-on-accent: #FFFFFF;
+
+  /* === Minimal Status Dots & Feedback === */
+  --color-status-pass: #2E5B46;
+  --color-status-idle: #B8B4AB;
+  --color-status-error: #B83B2E;
+
+  /* === Typography === */
+  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* === Focus Ring === */
+  --color-ring: #C96442;
+}

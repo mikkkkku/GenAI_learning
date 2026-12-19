@@ -1,0 +1,12 @@
+.env
+.env.local
+.env.*.local
+node_modules/
+web/node_modules/
+web/dist/
+web/.vercel/
+.vercel/
+generative-ai-for-beginners/
+.agents/
+.DS_Store
+Thumbs.db
