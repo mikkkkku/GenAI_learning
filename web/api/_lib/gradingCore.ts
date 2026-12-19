@@ -212,6 +212,45 @@ export function evaluateOfflineFallback(
   };
 }
 
+export function buildChatCompletionsEndpoint(baseUrl: string): string {
+  const cleaned = baseUrl.trim().replace(/\/+$/, "");
+  if (/\/chat\/completions$/i.test(cleaned)) {
+    return cleaned;
+  }
+  return `${cleaned}/chat/completions`;
+}
+
+export function extractProviderErrorMessage(rawText: string): string {
+  let message = "";
+  try {
+    const parsed = JSON.parse(rawText) as {
+      error?: { message?: unknown } | string;
+      message?: unknown;
+    };
+    if (
+      parsed.error &&
+      typeof parsed.error === "object" &&
+      typeof parsed.error.message === "string"
+    ) {
+      message = parsed.error.message;
+    } else if (typeof parsed.error === "string") {
+      message = parsed.error;
+    } else if (typeof parsed.message === "string") {
+      message = parsed.message;
+    }
+  } catch {
+    message = rawText;
+  }
+  const normalized = message
+    .replace(/\s+/g, " ")
+    .replace(/sk-[A-Za-z0-9_-]+/g, "sk-***")
+    .trim();
+  if (normalized.length > 180) {
+    return `${normalized.slice(0, 177)}...`;
+  }
+  return normalized;
+}
+
 export async function gradeWithConfig(
   payload: GradeRequestPayload,
   serverConfig: { apiKey: string; baseUrl: string; model: string }
@@ -236,7 +275,7 @@ export async function gradeWithConfig(
   }
 
   const isEn = payload.language === "en";
-  const endpoint = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  const endpoint = buildChatCompletionsEndpoint(baseUrl);
   const systemPrompt = isEn
     ? [
         "You are a rigorous, constructive Generative AI teaching assistant grading a student's submission.",
@@ -270,28 +309,64 @@ export async function gradeWithConfig(
       ].join("\n\n");
 
   try {
-    const response = await fetch(endpoint, {
+    const messages = [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ];
+    const skipTemp =
+      /^(o1|o3|o4|gpt-5)/i.test(model) || /reasoner/i.test(model);
+
+    const requestBody: Record<string, unknown> = {
+      model,
+      messages,
+    };
+    if (!skipTemp) {
+      requestBody.temperature = 0.2;
+    }
+
+    let response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
+      const firstErrRaw = await response.text().catch(() => "");
+      if (
+        response.status === 400 &&
+        !skipTemp &&
+        /temperature/i.test(firstErrRaw)
+      ) {
+        response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({ model, messages }),
+        });
+      } else {
+        const detail = extractProviderErrorMessage(firstErrRaw);
+        return evaluateOfflineFallback(
+          payload,
+          isEn
+            ? `Model API returned status ${response.status}${detail ? ` (${detail})` : ""}; switched to offline self-check.`
+            : `外部判题接口返回状态 ${response.status}${detail ? `（${detail}）` : ""}，已自动切换为离线自评兜底。`
+        );
+      }
+    }
+
+    if (!response.ok) {
+      const retryErrRaw = await response.text().catch(() => "");
+      const detail = extractProviderErrorMessage(retryErrRaw);
       return evaluateOfflineFallback(
         payload,
         isEn
-          ? `Model API returned status ${response.status}; switched to offline self-check.`
-          : `外部判题接口返回状态 ${response.status}，已自动切换为离线自评兜底。`
+          ? `Model API returned status ${response.status}${detail ? ` (${detail})` : ""}; switched to offline self-check.`
+          : `外部判题接口返回状态 ${response.status}${detail ? `（${detail}）` : ""}，已自动切换为离线自评兜底。`
       );
     }
 

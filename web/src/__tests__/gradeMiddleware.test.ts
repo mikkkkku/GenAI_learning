@@ -4,6 +4,10 @@ import {
   isValidApiKey,
   parseGradingJson,
 } from "../../server/gradeMiddleware";
+import {
+  buildChatCompletionsEndpoint,
+  extractProviderErrorMessage,
+} from "../../api/_lib/gradingCore";
 
 describe("gradeMiddleware helpers", () => {
   it("parses fenced JSON responses from LLM cleanly", () => {
@@ -60,5 +64,27 @@ describe("gradeMiddleware helpers", () => {
     expect(res.mode).toBe("offline");
     expect(res.passed).toBe(true);
     expect(res.summary).toContain("Offline");
+  });
+
+  it("normalizes chat completions endpoints without doubling suffix", () => {
+    expect(buildChatCompletionsEndpoint("https://api.openai.com/v1/")).toBe(
+      "https://api.openai.com/v1/chat/completions"
+    );
+    expect(
+      buildChatCompletionsEndpoint("https://api.openai.com/v1/chat/completions/")
+    ).toBe("https://api.openai.com/v1/chat/completions");
+  });
+
+  it("extracts and redacts provider error messages cleanly", () => {
+    const raw = JSON.stringify({
+      error: {
+        message:
+          "Unsupported value: 'temperature' does not support 0.2. Key sk-secret123456",
+      },
+    });
+    const detail = extractProviderErrorMessage(raw);
+    expect(detail).toContain("temperature");
+    expect(detail).toContain("sk-***");
+    expect(detail).not.toContain("sk-secret123456");
   });
 });
