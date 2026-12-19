@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   gradeWithConfig,
   type GradeRequestPayload,
-} from "../server/gradingCore";
+} from "./_lib/gradingCore.js";
 
 interface VercelRequest extends IncomingMessage {
   body?: unknown;

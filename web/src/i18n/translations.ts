@@ -157,9 +157,9 @@ export const TRANSLATIONS = {
       mcqFallbackFail: "建议结合对应课程章节复习核心概念。",
       defaultGradedSummary: "已完成评阅。",
       networkErrorSummary:
-        "无法连接到本地判题服务，已保留你的作答内容，可展开参考思路自检。",
+        "无法连接到判题服务，已保留你的作答内容，可展开参考思路自检。",
       networkErrorTip:
-        "请确认本地服务处于运行状态，或直接展开参考思路对照练习。",
+        "请确认网络畅通或服务状态正常，也可直接展开参考思路对照练习。",
     },
     notes: {
       sidebarTitle: (count: number) => `课程独立笔记（${count}/21 已记录）`,

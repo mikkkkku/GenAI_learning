@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { isValidApiKey } from "../../server/gradingCore";
+import { isValidApiKey } from "../_lib/gradingCore.js";
 
 interface VercelResponse extends ServerResponse {
   status?: (code: number) => VercelResponse;

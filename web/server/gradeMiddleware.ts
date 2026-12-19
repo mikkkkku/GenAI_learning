@@ -10,7 +10,7 @@ import {
   parseGradingJson,
   type GradeRequestPayload,
   type GradeResponsePayload,
-} from "./gradingCore";
+} from "../api/_lib/gradingCore.js";
 
 export {
   evaluateOfflineFallback,

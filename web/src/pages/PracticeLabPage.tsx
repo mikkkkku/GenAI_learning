@@ -132,6 +132,9 @@ export const PracticeLabPage: React.FC<PracticeLabPageProps> = ({
           customConfig,
         }),
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const data = await res.json();
       const submission: PracticeSubmission = {
         questionId: activeQuestion.id,
